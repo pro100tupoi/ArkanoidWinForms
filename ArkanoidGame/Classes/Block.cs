@@ -1,21 +1,35 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace ArkanoidGame.Classes
+﻿namespace ArkanoidGame.Classes
 {
     /// <summary>
     /// Блок
     /// </summary>
     public class Block
     {
+        /// <summary>
+        /// Ширина блока
+        /// </summary>
         public static readonly int Width = 80;
+
+        /// <summary>
+        /// Высота блока
+        /// </summary>
         public static readonly int Height = 30;
 
-        public int X, Y;
+        /// <summary>
+        /// Позиция блока по оси X
+        /// </summary>
+        public int X;
+
+        /// <summary>
+        /// Позиция блока по оси Y
+        /// </summary>
+        public int Y;
+
+        /// <summary>
+        /// Текущее количество здоровья блока
+        /// </summary>
         public int Health;
+
         private Color[] levelColors = {
             Color.Green,      // health = 1
             Color.Yellow,     // health = 2
@@ -24,6 +38,22 @@ namespace ArkanoidGame.Classes
             Color.SaddleBrown // health = 5
         };
 
+        private static readonly Brush[] brushes = {
+            new SolidBrush(Color.Green),
+            new SolidBrush(Color.Yellow),
+            new SolidBrush(Color.Orange),
+            new SolidBrush(Color.Red),
+            new SolidBrush(Color.SaddleBrown)
+        };
+
+        private static readonly Pen borderPen = new Pen(Color.White, 1);
+
+        /// <summary>
+        /// Конструктор блока
+        /// </summary>
+        /// <param name="x">Позиция по оси X</param>
+        /// <param name="y">Позиция по оси Y</param>
+        /// <param name="healthLevel">Количество здоровья (1-5)</param>
         public Block(int x, int y, int healthLevel)
         {
             X = x;
@@ -31,8 +61,15 @@ namespace ArkanoidGame.Classes
             Health = healthLevel;
         }
 
-        public Color CurrentColor => Health > 0 && Health <= 5 ? levelColors[Health - 1] : Color.Black;
+        /// <summary>
+        /// Возвращает кисть, соответствующую текущему уровню здоровья
+        /// </summary>
+        public Brush CurrentBrush => Health > 0 && Health <= 5 ? brushes[Health - 1] : brushes[0];
 
+        /// <summary>
+        /// Наносит урон блоку
+        /// </summary>
+        /// <param name="damage">Количество урона</param>
         public void TakeDamage(int damage)
         {
             Health -= damage;
@@ -42,18 +79,19 @@ namespace ArkanoidGame.Classes
             }
         }
 
+        /// <summary>
+        /// Возвращает true, если блок уничтожен
+        /// </summary>
         public bool IsDestroyed => Health <= 0;
 
+        /// <summary>
+        /// Отрисовывает блок на графике
+        /// </summary>
+        /// <param name="g">Graphics</param>
         public void Draw(Graphics g)
         {
-            using (Brush brush = new SolidBrush(CurrentColor))
-            {
-                g.FillRectangle(brush, X, Y, Width, Height);
-            }
-            using (Pen pen = new Pen(Color.White, 1))
-            {
-                g.DrawRectangle(pen, X, Y, Width, Height);
-            }
+            g.FillRectangle(CurrentBrush, X, Y, Width, Height);
+            g.DrawRectangle(borderPen, X, Y, Width, Height);
         }
     }
 }

@@ -5,13 +5,30 @@ using ArkanoidGame.Classes;
 
 namespace ArkanoidGame
 {
+    /// <summary>
+    /// Главная форма игры "Арканоид"
+    /// </summary>
     public partial class MainForm : Form
     {
-        private const int BLOCK_ROWS = 5;
-        private const int BLOCK_COLS = 10;
-        private const int BLOCK_WIDTH = 80;
-        private const int BLOCK_HEIGHT = 30;
-        private const int PADDLE_Y = 550;
+        private const int BlockRows = 5;
+        private const int BlockCols = 10;
+        private const int BlockWidth = 80;
+        private const int BlockHeight = 30;
+        private const int PaddleY = 550;
+
+        // Константы для размеров окна
+        private const int WindowWidth = 800;
+        private const int WindowHeight = 600;
+
+        // Константы для начальной позиции мяча
+        private const int InitialBallX = 400;
+        private const int InitialBallY = 300;
+
+        // Константа для начальной позиции платформы
+        private const int InitialPaddleX = 400;
+
+        // Константа для интервала таймера
+        private const int GameTimerInterval = 16;
 
         private Ball ball;
         private Paddle paddle;
@@ -27,6 +44,14 @@ namespace ArkanoidGame
         private Bitmap backBuffer;
         private Graphics gfx;
 
+        // Кэшированные ресурсы
+        private Font gameFont = new Font("Arial", 24, FontStyle.Bold);
+        private Brush redBrush = new SolidBrush(Color.Red);
+        private Brush limeGreenBrush = new SolidBrush(Color.LimeGreen);
+
+        /// <summary>
+        /// Конструктор формы
+        /// </summary>
         public MainForm()
         {
             InitializeComponent();
@@ -37,37 +62,40 @@ namespace ArkanoidGame
                 Dock = DockStyle.Fill,
                 BackColor = Color.Black
             };
-            this.Controls.Add(pictureBox);
+            Controls.Add(pictureBox);
 
             // Создаём буфер для рисования
-            backBuffer = new Bitmap(800, 600);
+            backBuffer = new Bitmap(WindowWidth, WindowHeight);
             gfx = Graphics.FromImage(backBuffer);
 
-            this.ClientSize = new Size(800, 600);
+            ClientSize = new Size(WindowWidth, WindowHeight);
 
             pictureBox.MouseMove += OnMouseMove;
-            this.KeyDown += OnKeyDown;
+            KeyDown += OnKeyDown;
 
-            gameTimer.Interval = 16;
+            gameTimer.Interval = GameTimerInterval;
             gameTimer.Tick += GameLoop;
             gameTimer.Start();
 
             InitializeGame();
         }
 
+        /// <summary>
+        /// Инициализирует игру: мяч, платформу, блоки
+        /// </summary>
         private void InitializeGame()
         {
-            paddle = new Paddle(400 - Paddle.Width / 2, PADDLE_Y);
-            ball = new Ball(400, 300);
+            paddle = new Paddle(InitialPaddleX - Paddle.Width / 2, PaddleY);
+            ball = new Ball(InitialBallX, InitialBallY);
 
-            blocks = new Block[BLOCK_ROWS, BLOCK_COLS];
-            for (int row = 0; row < BLOCK_ROWS; row++)
+            blocks = new Block[BlockRows, BlockCols];
+            for (var row = 0; row < BlockRows; row++)
             {
-                for (int col = 0; col < BLOCK_COLS; col++)
+                for (var col = 0; col < BlockCols; col++)
                 {
-                    int x = col * BLOCK_WIDTH;
-                    int y = row * BLOCK_HEIGHT + 50;
-                    int health = 5 - row;
+                    var x = col * BlockWidth;
+                    var y = row * BlockHeight + 50;
+                    var health = 5 - row;
                     blocks[row, col] = new Block(x, y, health);
                 }
             }
@@ -77,19 +105,29 @@ namespace ArkanoidGame
             win = false;
         }
 
+        /// <summary>
+        /// Обработчик перемещения мыши
+        /// </summary>
+        /// <param name="sender">Отправитель события</param>
+        /// <param name="e">Аргументы события</param>
         private void OnMouseMove(object sender, MouseEventArgs e)
         {
             if (!gameOver && !win)
             {
                 // Получаем координаты мыши относительно PictureBox
-                int mouseX = e.X;
+                var mouseX = e.X;
 
                 // Платформа двигается по X мыши
                 paddle.X = mouseX - Paddle.Width / 2;
-                paddle.X = Math.Max(0, Math.Min(paddle.X, this.ClientSize.Width - Paddle.Width));
+                paddle.X = Math.Max(0, Math.Min(paddle.X, ClientSize.Width - Paddle.Width));
             }
         }
 
+        /// <summary>
+        /// Основной игровой цикл
+        /// </summary>
+        /// <param name="sender">Отправитель события</param>
+        /// <param name="e">Аргументы события</param>
         private void GameLoop(object sender, EventArgs e)
         {
             if (gameOver || win)
@@ -100,7 +138,7 @@ namespace ArkanoidGame
             ball.Move();
 
             // Стены
-            if (ball.X <= Ball.Radius || ball.X >= this.ClientSize.Width - Ball.Radius)
+            if (ball.X <= Ball.Radius || ball.X >= ClientSize.Width - Ball.Radius)
             {
                 ball.Dx = -ball.Dx;
             }
@@ -116,16 +154,16 @@ namespace ArkanoidGame
             }
 
             // Блоки
-            bool hit = false;
-            for (int row = 0; row < BLOCK_ROWS && !hit; row++)
+            var hit = false;
+            for (var row = 0; row < BlockRows && !hit; row++)
             {
-                for (int col = 0; col < BLOCK_COLS && !hit; col++)
+                for (var col = 0; col < BlockCols && !hit; col++)
                 {
                     Block block = blocks[row, col];
                     if (block != null && !block.IsDestroyed && ball.IsCollidingWith(block))
                     {
                         ball.BounceOff(block);
-                        int oldHealth = block.Health;
+                        var oldHealth = block.Health;
                         block.TakeDamage(ball.Damage);
 
                         if (oldHealth > 0 && block.IsDestroyed)
@@ -142,7 +180,7 @@ namespace ArkanoidGame
             }
 
             // Бонусы
-            for (int i = activeBonuses.Count - 1; i >= 0; i--)
+            for (var i = activeBonuses.Count - 1; i >= 0; i--)
             {
                 Bonus b = activeBonuses[i];
                 b.Move();
@@ -152,14 +190,14 @@ namespace ArkanoidGame
                     ball.Damage++;
                     activeBonuses.RemoveAt(i);
                 }
-                else if (b.Y > this.ClientSize.Height)
+                else if (b.Y > ClientSize.Height)
                 {
                     activeBonuses.RemoveAt(i);
                 }
             }
 
             // Проверки
-            if (ball.Y > this.ClientSize.Height)
+            if (ball.Y > ClientSize.Height)
             {
                 gameOver = true;
             }
@@ -171,9 +209,9 @@ namespace ArkanoidGame
             {
                 paddle.Draw(gfx);
                 ball.Draw(gfx);
-                for (int r = 0; r < BLOCK_ROWS; r++)
+                for (var r = 0; r < BlockRows; r++)
                 {
-                    for (int c = 0; c < BLOCK_COLS; c++)
+                    for (var c = 0; c < BlockCols; c++)
                     {
                         blocks[r, c]?.Draw(gfx);
                     }
@@ -193,14 +231,18 @@ namespace ArkanoidGame
                 DrawText(gfx, $"You Win! Damage: {ball.Damage}. Press R to restart", Color.LimeGreen);
             }
 
-            pictureBox.Image = (Bitmap)backBuffer.Clone();
+            pictureBox.Image = backBuffer;
         }
 
+        /// <summary>
+        /// Проверяет, выиграл ли игрок
+        /// </summary>
+        /// <returns>true, если все блоки уничтожены, иначе false</returns>
         private bool IsWin()
         {
-            for (int r = 0; r < BLOCK_ROWS; r++)
+            for (var r = 0; r < BlockRows; r++)
             {
-                for (int c = 0; c < BLOCK_COLS; c++)
+                for (var c = 0; c < BlockCols; c++)
                 {
                     if (blocks[r, c] != null)
                     {
@@ -211,16 +253,26 @@ namespace ArkanoidGame
             return true;
         }
 
+        /// <summary>
+        /// Отрисовывает текст на графике
+        /// </summary>
+        /// <param name="g">Graphics</param>
+        /// <param name="text">Текст для отображения</param>
+        /// <param name="color">Цвет текста</param>
         private void DrawText(Graphics g, string text, Color color)
         {
-            using (Font font = new Font("Arial", 24, FontStyle.Bold))
-            using (Brush brush = new SolidBrush(color))
-            {
-                SizeF size = g.MeasureString(text, font);
-                g.DrawString(text, font, brush, (this.ClientSize.Width - size.Width) / 2, this.ClientSize.Height / 2);
-            }
+            // Выбираем нужную кисть по цвету
+            Brush brush = color == Color.Red ? redBrush : limeGreenBrush;
+
+            SizeF size = g.MeasureString(text, gameFont);
+            g.DrawString(text, gameFont, brush, (ClientSize.Width - size.Width) / 2, (ClientSize.Height - size.Height) / 2);
         }
 
+        /// <summary>
+        /// Обработчик нажатия клавиш
+        /// </summary>
+        /// <param name="sender">Отправитель события</param>
+        /// <param name="e">Аргументы события</param>
         private void OnKeyDown(object sender, KeyEventArgs e)
         {
             if ((gameOver || win) && e.KeyCode == Keys.R)
